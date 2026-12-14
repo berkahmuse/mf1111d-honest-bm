@@ -64,18 +64,29 @@ def pick_winner() -> str:
     return best_line
 
 
-def output_path() -> str:
-    """Prefer the harness path, fall back to a local ./output directory."""
-    if os.path.isdir("/output") or os.access("/", os.W_OK):
-        return "/output/entry.txt"
-    return os.path.join("output", "entry.txt")
+def check_gate(line: str) -> str:
+    """Enforce the gate locally: one line of 1-280 characters."""
+    assert "\n" not in line, "excuse must be a single line"
+    assert 1 <= len(line) <= 280, f"excuse is {len(line)} chars, gate is 1-280"
+    assert line.strip(), "excuse must not be only white space"
+    return line
+
+
+def write_entry(line: str) -> str:
+    """Write to /output/entry.txt, falling back to ./output/entry.txt."""
+    for path in ("/output/entry.txt", os.path.join("output", "entry.txt")):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+            return path
+        except OSError:
+            continue
+    raise OSError("could not write entry.txt to /output or ./output")
 
 
 def main() -> None:
-    path = output_path()
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(pick_winner() + "\n")
+    write_entry(check_gate(pick_winner()))
 
 
 if __name__ == "__main__":
